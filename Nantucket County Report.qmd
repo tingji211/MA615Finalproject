@@ -1,0 +1,243 @@
+---
+title: "Nantucket Data Download"
+format: html
+editor: visual
+---
+
+```{r setup}
+library(tidycensus)
+library(tidyverse)
+library(janitor)
+
+```
+
+# Download Data for Nantucket (2014–2023)
+
+```{r}
+years <- 2014:2023
+```
+
+---
+
+# 1. Economic Variables (Population, Income, Home Value, Rent)
+
+```{r}
+econ_vars <- c(
+  population = "DP05_0001E",
+  income = "B19013_001E",
+  home_value = "B25077_001E",
+  rent = "B25064_001E"
+)
+
+econ_all <- map_df(years, function(y){
+  get_acs(
+    geography = "county",
+    variables = econ_vars,
+    state = "MA",
+    county = "Nantucket",
+    year = y,
+    survey = "acs5",
+    output = "wide"
+  ) |> mutate(year = y)
+})
+
+econ_clean <- econ_all |> 
+  select(year, all_of(names(econ_vars))) |> 
+  mutate(
+    affordability_ratio = home_value / income,
+    rent_burden = (rent * 12) / income
+  )
+```
+
+---
+
+# 2. Age Variables (DP05)
+
+```{r}
+age_vars <- c(
+  "under5"      = "DP05_0005E",
+  "age5_9"      = "DP05_0006E",
+  "age10_14"    = "DP05_0007E",
+  "age15_19"    = "DP05_0008E",
+  "age20_24"    = "DP05_0009E",
+  "age25_34"    = "DP05_0010E",
+  "age35_44"    = "DP05_0011E",
+  "age45_54"    = "DP05_0012E",
+  "age55_59"    = "DP05_0013E",
+  "age60_64"    = "DP05_0014E",
+  "age65_74"    = "DP05_0015E",
+  "age75_84"    = "DP05_0016E",
+  "age85_over"  = "DP05_0017E"
+)
+
+age_all <- map_df(years, function(y){
+  get_acs(
+    geography = "county",
+    variables = age_vars,
+    state = "MA",
+    county = "Nantucket",
+    year = y,
+    survey = "acs5",
+    output = "wide"
+  ) |> mutate(year = y)
+})
+
+age_long <- age_all |> 
+  select(year, all_of(names(age_vars))) |> 
+  pivot_longer(
+    cols = -year,
+    names_to = "age_group",
+    values_to = "estimate"
+  )
+```
+
+---
+
+# 3. Race Variables (DP05)
+
+```{r}
+race_vars <- c(
+  "white"           = "DP05_0037E",
+  "black"           = "DP05_0038E",
+  "native_american" = "DP05_0039E",
+  "asian"           = "DP05_0044E",
+  "pacific_islander"= "DP05_0052E",
+  "some_other_race" = "DP05_0057E",
+  "two_or_more"     = "DP05_0058E"
+)
+
+race_all <- map_df(years, function(y){
+  get_acs(
+    geography = "county",
+    variables = race_vars,
+    state = "MA",
+    county = "Nantucket",
+    year = y,
+    survey = "acs5",
+    output = "wide"
+  ) |> mutate(year = y)
+})
+
+race_long <- race_all |>
+  select(year, all_of(names(race_vars))) |>
+  pivot_longer(
+    cols = -year,
+    names_to = "race_group",
+    values_to = "estimate"
+  )
+```
+
+---
+
+# 4. Housing Variables (including *Seasonal Units!*)
+
+```{r}
+housing_vars <- c(
+  total_units = "B25001_001E",
+  vacant_units = "B25002_003E",
+  seasonal_units = "B25004_006E",
+  owner_units = "B25003_002E",
+  renter_units = "B25003_003E"
+)
+
+housing_all <- map_df(years, function(y){
+  get_acs(
+    geography = "county",
+    variables = housing_vars,
+    state = "MA",
+    county = "Nantucket",
+    year = y,
+    survey = "acs5",
+    output = "wide"
+  ) |> mutate(year = y)
+})
+
+housing_clean <- housing_all |> 
+  select(year, all_of(names(housing_vars))) |> 
+  mutate(
+    seasonal_ratio = seasonal_units / total_units,
+    owner_ratio = owner_units / total_units,
+    renter_ratio = renter_units / total_units
+  )
+```
+
+---
+
+# 5. Education Variables (DP02 + S1501)
+
+```{r}
+education_vars <- c(
+  hs_plus = "DP02_0066E",
+  bachelors_plus = "DP02_0067E"
+)
+
+education_all <- map_df(years, function(y){
+  get_acs(
+    geography = "county",
+    variables = education_vars,
+    state = "MA",
+    county = "Nantucket",
+    year = y,
+    survey = "acs5",
+    output = "wide"
+  ) |> mutate(year = y)
+})
+
+education_clean <- education_all |> 
+  select(year, all_of(names(education_vars)))
+```
+
+---
+
+# 6. Health Variables (Disability & Insurance)
+
+```{r}
+health_vars <- c(
+  disability_rate = "S1810_C02_001E",
+  insurance_rate = "S2701_C03_001E"
+)
+
+health_all <- map_df(years, function(y){
+  get_acs(
+    geography = "county",
+    variables = health_vars,
+    state = "MA",
+    county = "Nantucket",
+    year = y,
+    survey = "acs5",
+    output = "wide"
+  ) |> mutate(year = y)
+})
+
+health_clean <- health_all |> 
+  select(year, all_of(names(health_vars)))
+```
+
+---
+
+# Save All Datasets for Shiny App
+
+```{r}
+write_csv(econ_clean, "nantucket_econ_2014_2023.csv")
+write_csv(age_long, "nantucket_age_2014_2023.csv")
+write_csv(race_long, "nantucket_race_2014_2023.csv")
+write_csv(housing_clean, "nantucket_housing_2014_2023.csv")
+write_csv(education_clean, "nantucket_education_2014_2023.csv")
+write_csv(health_clean, "nantucket_health_2014_2023.csv")
+```
+
+---
+
+# ✔ Output Summary Tables (Preview)
+
+```{r}
+list(
+  econ = head(econ_clean),
+  age = head(age_long),
+  race = head(race_long),
+  housing = head(housing_clean),
+  education = head(education_clean),
+  health = head(health_clean)
+)
+```
+
