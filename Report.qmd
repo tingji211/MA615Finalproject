@@ -1,0 +1,102 @@
+---
+title: "Nantucket Data Download"
+format: html
+editor: visual
+---
+
+```{r,echo=FALSE,warning=FALSE}
+library(tidyverse)
+library(janitor)
+library(scales)
+econ <- read_csv("nantucket_econ_2014_2023.csv") |> clean_names()
+age_long <- read_csv("nantucket_age_2014_2023.csv") |> clean_names()
+race_long <- read_csv("nantucket_race_2014_2023.csv") |> clean_names()
+housing <- read_csv("nantucket_housing_2014_2023.csv") |> clean_names()
+education <- read_csv("nantucket_education_2014_2023.csv") |> clean_names()
+health <- read_csv("nantucket_health_2014_2023.csv") |> clean_names()
+```
+
+## Abstract
+
+This report analyzes economic, demographic, housing, education, and health trends in Nantucket County from 2014 to 2023 using American Community Survey (ACS) data. The results show rapidly rising housing costs that far outpace income growth, a housing market dominated by seasonal units, and an aging population profile. Despite high educational attainment and strong socioeconomic indicators, these structural housing constraints raise concerns about long-term affordability and demographic sustainability.
+
+
+## Data Source and Cleaning
+
+All data were downloaded directly from the **U.S. Census Bureau ACS 5-year survey** using the `tidycensus` package. 
+
+### Key Cleaning Steps
+
+-   Restricted geography to **county level** (Nantucket County, MA)
+
+-   Selected only relevant ACS variables
+
+-   Converted data to **wide format** and then reshaped to **long format** when needed (age and race)
+
+-   Created interpretable ratios for affordability and housing composition
+
+-   Standardized variable names using `janitor::clean_names()`
+
+### Constructed Indicators
+
+-   **Affordability ratio** = median home value ÷ median income
+
+-   **Rent burden** = annual rent ÷ median income
+
+-   **Seasonal housing share** = seasonal units ÷ total housing units
+
+-   **Owner / renter shares** = units ÷ total housing units
+
+The cleaned datasets were exported as CSV files and used directly by the Shiny application.
+
+All the cleaning codes in "Nantucket Data Download.csv" file. 
+## Visualization Design
+
+## Economic Trends
+
+```{r,echo=FALSE}
+       
+econ |>    select(year, income, home_value) |>    pivot_longer(-year) |>    ggplot(aes(year, value, color = name)) +   geom_line(linewidth = 1.2) +   geom_point(size = 2) +   scale_y_continuous(labels = dollar) +   labs(     title = "Income and Home Values in Nantucket",     x = "Year",     y = "USD",     color = ""   ) +   theme_minimal(base_size = 14) +   theme(legend.position = "top") 
+```
+
+**Interpretation:** From 2014 to 2023, home prices in Nantucket rose far faster than the median income of its residents, especially after 2021. This widening gap indicates a continuous decline in housing affordability, primarily driven by rising home prices rather than stagnant incomes.
+
+## Age Distribution
+
+```{r,echo=FALSE}
+
+age_long |>    filter(age_group %in% c("age25_34", "age35_44", "age65_74")) |>    ggplot(aes(year, estimate, color = age_group)) +   geom_line(linewidth = 1.2) +   labs(     title = "Selected Age Groups Over Time",     x = "Year",     y = "Population",     color = "Age Group"   ) +   theme_minimal(base_size = 14) 
+```
+
+**Interpretation:** After 2020, the population in the 25-34 age group decreased, while the populations in the 35-44 and 65-74 age groups increased. This trend indicates that population aging is accelerating, and younger residents may face obstacles related to housing affordability.
+
+## Race Composition
+
+```{r,echo=FALSE}
+     
+race_long |>    filter(race_group %in% c("white", "black", "asian")) |>    ggplot(aes(year, estimate, color = race_group)) +   geom_line(linewidth = 1.2) +   labs(     title = "Race Composition Over Time",     x = "Year",     y = "Population",     color = "Race"   ) +   theme_minimal(base_size = 14) 
+```
+
+**Interpretation:** Nantucket's population remains predominantly white, with minority populations being relatively small and remaining stable over the years. Overall, demographic changes appear to be limited and progressing slowly.
+
+## Housing Structure
+
+```{r,echo=FALSE}
+    
+housing |>    select(year, seasonal_ratio, owner_ratio, renter_ratio) |>    pivot_longer(-year) |>    ggplot(aes(year, value, color = name)) +   geom_line(linewidth = 1.2) +   scale_y_continuous(labels = percent) +   labs(     title = "Housing Composition in Nantucket",     x = "Year",     y = "Share of Units",     color = ""   ) +   theme_minimal(base_size = 14) +   theme(legend.position = "top") 
+```
+
+**Interpretation:** Throughout this period, seasonal housing constituted the majority of the total housing stock, while rental housing remained scarce. This structure limited the supply of year-round housing and exacerbated challenges related to housing affordability.
+
+## Education
+
+```{r,echo=FALSE}
+
+education |>    select(year, bachelors_plus,hs_plus) |>    pivot_longer(-year) |>    ggplot(aes(year, value, color = name)) +   geom_line(linewidth = 1.2) +   scale_y_continuous(labels = percent) +   labs(     title = "Education Indicators",     x = "Year",     y = "Rate",     color = ""   ) +   theme_minimal(base_size = 14) +   theme(legend.position = "top") 
+```
+
+**Interpretation:** The educational attainment of local residents is high and continuously improving, with a growing proportion of the population holding a bachelor's degree or higher. This indicates that despite rising housing costs, the local human capital remains strong.
+
+## Conclusion
+
+Between 2014 and 2023, Nantucket County experienced significant growth in housing prices relative to income, alongside a housing stock largely composed of seasonal units. Population trends indicate aging and limited growth among younger residents, while racial composition remains stable. Although education and health indicators are strong, persistent housing constraints may increasingly limit access for working-age and lower-income populations.
